@@ -216,10 +216,14 @@ on_request: true)
           next unless conflicting_cask_tap.installed?
         end
 
-        conflicting_cask = CaskLoader.load(conflicting_cask)
+        conflicting_cask = if (installed_caskfile = Caskroom.cask_installed_caskfile(conflicting_cask))
+          CaskLoader.load_from_installed_caskfile(installed_caskfile)
+        else
+          CaskLoader.load(conflicting_cask)
+        end
         raise CaskConflictError.new(@cask, conflicting_cask) if conflicting_cask.installed?
-      rescue CaskUnavailableError
-        next # Ignore conflicting Casks that do not exist.
+      rescue CaskUnavailableError, Homebrew::UntrustedTapError
+        next # Ignore conflicting Casks that are unavailable or untrusted.
       end
     end
 
